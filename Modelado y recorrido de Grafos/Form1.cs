@@ -48,6 +48,7 @@ namespace Modelado_y_recorrido_de_Grafos
             ActualizarCombosNodos();
             ActualizarMatrizAdyacencia();
             ActualizarListaAdyacencia();
+            lblResumenGrafo.Text = $"Nodos: {_grafo.Nodos.Count} | Rutas: {_grafo.Aristas.Count}";
             panelGrafo.Invalidate();
         }
 
@@ -102,6 +103,8 @@ namespace Modelado_y_recorrido_de_Grafos
             {
                 dgvMatriz.Columns.Add($"col_{i}", _grafo.Nodos[i].Nombre);
                 dgvMatriz.Columns[i].SortMode = DataGridViewColumnSortMode.NotSortable;
+                dgvMatriz.Columns[i].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                dgvMatriz.Columns[i].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
             }
 
             for (int i = 0; i < n; i++)
@@ -152,13 +155,20 @@ namespace Modelado_y_recorrido_de_Grafos
             }
         }
 
+        private void ReiniciarTrazaYEstado(string mensaje)
+        {
+            _ultimoResultado = null;
+            dgvTraza.Rows.Clear();
+            lblResultadoRuta.BackColor = Color.FromArgb(241, 245, 249);
+            lblResultadoRuta.ForeColor = Color.FromArgb(51, 65, 85);
+            lblResultadoRuta.Text = mensaje;
+        }
+
         private void CalcularRutaActual()
         {
             if (cmbOrigen.SelectedItem is not string origen || cmbDestino.SelectedItem is not string destino)
             {
-                _ultimoResultado = null;
-                dgvTraza.Rows.Clear();
-                lblResultadoRuta.Text = "Ruta: seleccione origen y destino.";
+                ReiniciarTrazaYEstado("Ruta: seleccione origen y destino.");
                 panelGrafo.Invalidate();
                 return;
             }
@@ -171,10 +181,14 @@ namespace Modelado_y_recorrido_de_Grafos
                 if (_ultimoResultado.ExisteRuta)
                 {
                     string camino = string.Join(" -> ", _ultimoResultado.RutaOptima);
+                    lblResultadoRuta.BackColor = Color.FromArgb(236, 253, 245);
+                    lblResultadoRuta.ForeColor = Color.FromArgb(6, 95, 70);
                     lblResultadoRuta.Text = $"Ruta ({_ultimoResultado.DistanciaTotal:0.##} km): {camino}";
                 }
                 else
                 {
+                    lblResultadoRuta.BackColor = Color.FromArgb(254, 242, 242);
+                    lblResultadoRuta.ForeColor = Color.FromArgb(153, 27, 27);
                     lblResultadoRuta.Text = $"No existe ruta entre {origen} y {destino}.";
                 }
 
@@ -197,9 +211,7 @@ namespace Modelado_y_recorrido_de_Grafos
             {
                 _grafo.AgregarNodo(txtNombreNodo.Text);
                 txtNombreNodo.Clear();
-                _ultimoResultado = null;
-                dgvTraza.Rows.Clear();
-                lblResultadoRuta.Text = "Ruta: recalcular tras cambios.";
+                ReiniciarTrazaYEstado("Ruta: recalcular tras cambios.");
                 ActualizarVistasGrafo();
             }
             catch (Exception ex)
@@ -225,9 +237,7 @@ namespace Modelado_y_recorrido_de_Grafos
             if (_grafo.EliminarNodo(nombre))
             {
                 txtNombreNodo.Clear();
-                _ultimoResultado = null;
-                dgvTraza.Rows.Clear();
-                lblResultadoRuta.Text = "Ruta: recalcular tras cambios.";
+                ReiniciarTrazaYEstado("Ruta: recalcular tras cambios.");
                 ActualizarVistasGrafo();
             }
             else
@@ -247,9 +257,7 @@ namespace Modelado_y_recorrido_de_Grafos
             try
             {
                 _grafo.AgregarArista(origen, destino, (double)numPeso.Value);
-                _ultimoResultado = null;
-                dgvTraza.Rows.Clear();
-                lblResultadoRuta.Text = "Ruta: recalcular tras cambios.";
+                ReiniciarTrazaYEstado("Ruta: recalcular tras cambios.");
                 ActualizarVistasGrafo();
             }
             catch (Exception ex)
@@ -267,9 +275,7 @@ namespace Modelado_y_recorrido_de_Grafos
 
             if (_grafo.EliminarArista(origen, destino))
             {
-                _ultimoResultado = null;
-                dgvTraza.Rows.Clear();
-                lblResultadoRuta.Text = "Ruta: recalcular tras cambios.";
+                ReiniciarTrazaYEstado("Ruta: recalcular tras cambios.");
                 ActualizarVistasGrafo();
             }
             else
@@ -289,9 +295,7 @@ namespace Modelado_y_recorrido_de_Grafos
         private void btnLimpiarGrafo_Click(object? sender, EventArgs e)
         {
             _grafo.Limpiar();
-            _ultimoResultado = null;
-            dgvTraza.Rows.Clear();
-            lblResultadoRuta.Text = "Ruta: grafo vacio.";
+            ReiniciarTrazaYEstado("Ruta: grafo vacio.");
             ActualizarVistasGrafo();
         }
 
@@ -326,8 +330,14 @@ namespace Modelado_y_recorrido_de_Grafos
         {
             if (_nodoArrastrado != null && e.Button == MouseButtons.Left)
             {
+                panelGrafo.Cursor = Cursors.SizeAll;
                 _renderizador.ActualizarPosicionDesdePunto(panelGrafo.ClientRectangle, _nodoArrastrado, e.Location);
                 panelGrafo.Invalidate();
+            }
+            else
+            {
+                bool sobreNodo = _renderizador.ObtenerNodoEnPunto(panelGrafo.ClientRectangle, _grafo, e.Location) != null;
+                panelGrafo.Cursor = sobreNodo ? Cursors.Hand : Cursors.Default;
             }
         }
 
